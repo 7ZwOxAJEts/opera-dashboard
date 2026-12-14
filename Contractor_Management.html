@@ -201,9 +201,9 @@
           <div class="icon bg-success text-white">
             <i class="bi bi-arrow-repeat"></i>
           </div>
-          <div class="stat-value" id="statRechargeValue">-</div>
-          <div class="stat-label" id="statRechargeLabel">Re-Charge</div>
-          <div class="stat-date" id="statRechargeDate"></div>
+          <div class="stat-value" id="statSalesValue">-</div>
+          <div class="stat-label" id="statSalesLabel">Sales</div>
+          <div class="stat-date" id="statSalesDate"></div>
         </div>
       </div>
       <div class="col-lg-4">
@@ -211,9 +211,9 @@
           <div class="icon bg-warning text-dark">
             <i class="bi bi-graph-up-arrow"></i>
           </div>
-          <div class="stat-value" id="statDifferenceValue">-</div>
-          <div class="stat-label" id="statDifferenceLabel">Difference</div>
-          <div class="stat-date" id="statDifferenceDate"></div>
+          <div class="stat-value" id="statProfitValue">-</div>
+          <div class="stat-label" id="statProfitLabel">Profit</div>
+          <div class="stat-date" id="statProfitDate"></div>
         </div>
       </div>
     </div>
@@ -319,52 +319,52 @@
 
     const monthlyData = {
       '2026-01': {
-        all: { allocations: [724, 35, 85, 257, 344], status: [724, 35, 85, 257, 344], requested: 23, authorised: 9, cost: 18081, recharge: 21320, difference: 3239 },
-        contractor1: { allocations: [94, 5, 11, 33, 45], status: [94, 5, 11, 33, 45], requested: 3, authorised: 1, cost: 2351, recharge: 2772, difference: 421 }
+        all: { allocations: [724, 35, 85, 257, 344], status: [724, 35, 85, 257, 344], requested: 23, authorised: 9, cost: 18081, sales: 21320, profit: 3239 },
+        contractor1: { allocations: [94, 5, 11, 33, 45], status: [94, 5, 11, 33, 45], requested: 3, authorised: 1, cost: 2351, sales: 2772, profit: 421 }
       },
       '2026-02': {
-        all: { allocations: [811, 31, 85, 288, 303], status: [811, 31, 85, 288, 303], requested: 26, authorised: 9, cost: 19301, recharge: 22490, difference: 3189 },
-        contractor1: { allocations: [114, 4, 12, 40, 42], status: [114, 4, 12, 40, 42], requested: 4, authorised: 1, cost: 2702, recharge: 3149, difference: 447 }
+        all: { allocations: [811, 31, 85, 288, 303], status: [811, 31, 85, 288, 303], requested: 26, authorised: 9, cost: 19301, sales: 22490, profit: 3189 },
+        contractor1: { allocations: [114, 4, 12, 40, 42], status: [114, 4, 12, 40, 42], requested: 4, authorised: 1, cost: 2702, sales: 3149, profit: 447 }
       },
       '2026-03': {
-        all: { allocations: [753, 41, 78, 267, 399], status: [753, 41, 78, 267, 399], requested: 22, authorised: 10, cost: 17871, recharge: 21130, difference: 3259 },
-        contractor1: { allocations: [113, 6, 12, 40, 60], status: [113, 6, 12, 40, 60], requested: 3, authorised: 2, cost: 2681, recharge: 3170, difference: 489 }
+        all: { allocations: [753, 41, 78, 267, 399], status: [753, 41, 78, 267, 399], requested: 22, authorised: 10, cost: 17871, sales: 21130, profit: 3259 },
+        contractor1: { allocations: [113, 6, 12, 40, 60], status: [113, 6, 12, 40, 60], requested: 3, authorised: 2, cost: 2681, sales: 3170, profit: 489 }
       },
       '2026-04': {
-        all: { allocations: [695, 38, 71, 247, 372], status: [695, 38, 71, 247, 372], requested: 21, authorised: 7, cost: 18306, recharge: 21520, difference: 3214 },
-        contractor1: { allocations: [111, 6, 11, 40, 60], status: [111, 6, 11, 40, 60], requested: 3, authorised: 1, cost: 2929, recharge: 3443, difference: 514 }
+        all: { allocations: [695, 38, 71, 247, 372], status: [695, 38, 71, 247, 372], requested: 21, authorised: 7, cost: 18306, sales: 21520, profit: 3214 },
+        contractor1: { allocations: [111, 6, 11, 40, 60], status: [111, 6, 11, 40, 60], requested: 3, authorised: 1, cost: 2929, sales: 3443, profit: 514 }
       },
       '2026-05': {
-        all: { allocations: [637, 35, 95, 226, 344], status: [637, 35, 95, 226, 344], requested: 28, authorised: 12, cost: 26158, recharge: 31988, difference: 5830 },
-        contractor1: { allocations: [108, 6, 16, 38, 58], status: [108, 6, 16, 38, 58], requested: 5, authorised: 2, cost: 4447, recharge: 5438, difference: 991 }
+        all: { allocations: [637, 35, 95, 226, 344], status: [637, 35, 95, 226, 344], requested: 28, authorised: 12, cost: 26158, sales: 31988, profit: 5830 },
+        contractor1: { allocations: [108, 6, 16, 38, 58], status: [108, 6, 16, 38, 58], requested: 5, authorised: 2, cost: 4447, sales: 5438, profit: 991 }
       },
       '2026-06': {
-        all: { allocations: [840, 32, 88, 298, 316], status: [840, 32, 88, 298, 316], requested: 25, authorised: 10, cost: 19871, recharge: 23600, difference: 3729 },
-        contractor1: { allocations: [109, 4, 11, 39, 41], status: [109, 4, 11, 39, 41], requested: 3, authorised: 1, cost: 2583, recharge: 3068, difference: 485 }
+        all: { allocations: [840, 32, 88, 298, 316], status: [840, 32, 88, 298, 316], requested: 25, authorised: 10, cost: 19871, sales: 23600, profit: 3729 },
+        contractor1: { allocations: [109, 4, 11, 39, 41], status: [109, 4, 11, 39, 41], requested: 3, authorised: 1, cost: 2583, sales: 3068, profit: 485 }
       },
       '2026-07': {
-        all: { allocations: [782, 29, 82, 278, 289], status: [782, 29, 82, 278, 289], requested: 23, authorised: 8, cost: 19091, recharge: 22400, difference: 3309 },
-        contractor1: { allocations: [109, 4, 11, 39, 40], status: [109, 4, 11, 39, 40], requested: 3, authorised: 1, cost: 2673, recharge: 3136, difference: 463 }
+        all: { allocations: [782, 29, 82, 278, 289], status: [782, 29, 82, 278, 289], requested: 23, authorised: 8, cost: 19091, sales: 22400, profit: 3309 },
+        contractor1: { allocations: [109, 4, 11, 39, 40], status: [109, 4, 11, 39, 40], requested: 3, authorised: 1, cost: 2673, sales: 3136, profit: 463 }
       },
       '2026-08': {
-        all: { allocations: [724, 39, 75, 257, 385], status: [724, 39, 75, 257, 385], requested: 26, authorised: 12, cost: 19536, recharge: 23020, difference: 3484 },
-        contractor1: { allocations: [109, 6, 11, 39, 58], status: [109, 6, 11, 39, 58], requested: 4, authorised: 2, cost: 2930, recharge: 3453, difference: 523 }
+        all: { allocations: [724, 39, 75, 257, 385], status: [724, 39, 75, 257, 385], requested: 26, authorised: 12, cost: 19536, sales: 23020, profit: 3484 },
+        contractor1: { allocations: [109, 6, 11, 39, 58], status: [109, 6, 11, 39, 58], requested: 4, authorised: 2, cost: 2930, sales: 3453, profit: 523 }
       },
       '2026-09': {
-        all: { allocations: [666, 36, 99, 236, 358], status: [666, 36, 99, 236, 358], requested: 30, authorised: 14, cost: 21961, recharge: 25950, difference: 3989 },
-        contractor1: { allocations: [107, 6, 16, 38, 57], status: [107, 6, 16, 38, 57], requested: 5, authorised: 2, cost: 3514, recharge: 4152, difference: 638 }
+        all: { allocations: [666, 36, 99, 236, 358], status: [666, 36, 99, 236, 358], requested: 30, authorised: 14, cost: 21961, sales: 25950, profit: 3989 },
+        contractor1: { allocations: [107, 6, 16, 38, 57], status: [107, 6, 16, 38, 57], requested: 5, authorised: 2, cost: 3514, sales: 4152, profit: 638 }
       },
       '2026-10': {
-        all: { allocations: [608, 34, 92, 216, 330], status: [608, 34, 92, 216, 330], requested: 28, authorised: 11, cost: 21002, recharge: 24790, difference: 3788 },
-        contractor1: { allocations: [103, 6, 16, 37, 56], status: [103, 6, 16, 37, 56], requested: 5, authorised: 2, cost: 3570, recharge: 4214, difference: 644 }
+        all: { allocations: [608, 34, 92, 216, 330], status: [608, 34, 92, 216, 330], requested: 28, authorised: 11, cost: 21002, sales: 24790, profit: 3788 },
+        contractor1: { allocations: [103, 6, 16, 37, 56], status: [103, 6, 16, 37, 56], requested: 5, authorised: 2, cost: 3570, sales: 4214, profit: 644 }
       },
       '2026-11': {
-        all: { allocations: [811, 31, 85, 288, 303], status: [811, 31, 85, 288, 303], requested: 32, authorised: 15, cost: 24221, recharge: 28820, difference: 4599 },
-        contractor1: { allocations: [105, 4, 11, 37, 39], status: [105, 4, 11, 37, 39], requested: 4, authorised: 2, cost: 3149, recharge: 3747, difference: 598 }
+        all: { allocations: [811, 31, 85, 288, 303], status: [811, 31, 85, 288, 303], requested: 32, authorised: 15, cost: 24221, sales: 28820, profit: 4599 },
+        contractor1: { allocations: [105, 4, 11, 37, 39], status: [105, 4, 11, 37, 39], requested: 4, authorised: 2, cost: 3149, sales: 3747, profit: 598 }
       },
       '2026-12': {
-        all: { allocations: [753, 41, 78, 267, 399], status: [753, 41, 78, 267, 399], requested: 25, authorised: 9, cost: 20030, recharge: 23710, difference: 3680 },
-        contractor1: { allocations: [105, 6, 11, 37, 56], status: [105, 6, 11, 37, 56], requested: 4, authorised: 1, cost: 2804, recharge: 3319, difference: 515 }
+        all: { allocations: [753, 41, 78, 267, 399], status: [753, 41, 78, 267, 399], requested: 25, authorised: 9, cost: 20030, sales: 23710, profit: 3680 },
+        contractor1: { allocations: [105, 6, 11, 37, 56], status: [105, 6, 11, 37, 56], requested: 4, authorised: 1, cost: 2804, sales: 3319, profit: 515 }
       },
     };
 
@@ -470,8 +470,8 @@
         requested: 0,
         authorised: 0,
         cost: 0,
-        recharge: 0,
-        difference: 0
+        sales: 0,
+        profit: 0
       };
 
       const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
@@ -491,8 +491,8 @@
           aggregated.requested += entry.requested || 0;
           aggregated.authorised += entry.authorised || 0;
           aggregated.cost += entry.cost || 0;
-          aggregated.recharge += entry.recharge || 0;
-          aggregated.difference += entry.difference || 0;
+          aggregated.sales += entry.sales || 0;
+          aggregated.profit += entry.profit || 0;
         }
 
         cursor.setMonth(cursor.getMonth() + 1);
@@ -694,11 +694,11 @@
       const hasData = Boolean(aggregated) && aggregated.allocationsByMonth.some((month) => month.hasData);
 
       setText('statCostValue', hasData ? formatPounds(aggregated.cost, 0) : '-');
-      setText('statRechargeValue', hasData ? formatPounds(aggregated.recharge, 0) : '-');
-      setText('statDifferenceValue', hasData ? formatPounds(aggregated.difference, 0) : '-');
+      setText('statSalesValue', hasData ? formatPounds(aggregated.sales, 0) : '-');
+      setText('statProfitValue', hasData ? formatPounds(aggregated.profit, 0) : '-');
       setText('statCostDate', periodLabel);
-      setText('statRechargeDate', periodLabel);
-      setText('statDifferenceDate', periodLabel);
+      setText('statSalesDate', periodLabel);
+      setText('statProfitDate', periodLabel);
     }
 
     // Client-side validation of the filter inputs.
