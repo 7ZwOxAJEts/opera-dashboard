@@ -4,12 +4,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Contractor Dashboard</title>
+  <title>AMGM Contractor Dashboard</title>
   <link href="assets/css/bootstrap.min.css" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/style.css">
   <link href="assets/css/bootstrap-icons-1.13.1/bootstrap-icons.min.css" rel="stylesheet">
+  <link href="assets/css/flatpickr.min.css" rel="stylesheet">
 
-  <script src="assets/js/apexcharts.min.js"></script>
+  <script src="assets/js/chart.umd.min.js"></script>
+  <script src="assets/js/flatpickr.js"></script>
 
   <style>
     .card {
@@ -29,7 +31,7 @@
     }
 
     .stat-box {
-      padding: 1.5rem;
+      padding: 1rem 1.5rem;
       border-radius: 1rem;
       background: #ffffff;
       box-shadow: 0 5px 15px rgba(0, 0, 0, 0.12);
@@ -62,7 +64,14 @@
 
     .stat-label {
       font-size: 0.9rem;
-      color: #888;
+      color: #555555;
+    }
+
+    .stat-date {
+      margin-top: 0.6rem;
+      font-size: 0.65rem;
+      font-weight: 300;
+      color: #aaaaaa;
     }
 
     .chart-card {
@@ -77,8 +86,55 @@
       padding: 0.5rem;
     }
 
-    .chart-body>div {
+    .chart-wrap {
+      position: relative;
       height: 100%;
+    }
+
+    .filter-label {
+      color: #5b6b78;
+      font-size: 0.625rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .filter-helper {
+      color: #8a97a3;
+      font-size: 0.625rem;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .filter-card {
+      background-color: #eef3f7;
+      border: 1px solid #d9e1e8;
+      box-shadow: none;
+    }
+
+    .filter-card:hover {
+      box-shadow: none;
+      transform: none;
+    }
+
+    .return-to-menu {
+      position: absolute;
+      top: 0.75rem;
+      right: 1rem;
+    }
+
+    .chart-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      color: #888888;
+      font-size: 0.9rem;
+      padding: 1rem;
     }
   </style>
 </head>
@@ -94,19 +150,39 @@
 
   <div class="container-fluid p-3">
 
-    <!-- Select Input Group -->
-    <div class="row mb-3">
-      <div class="col-lg-4 mx-auto">
-        <div class="input-group">
-          <span class="input-group-text">Select Contractor:</span>
-          <select class="form-select form-select-sm">
-            <option value="">-- Select --</option>
-            <option value="contractor1">Contractor 1</option>
-            <option value="contractor2">Contractor 2</option>
-          </select>
+    <!-- Filter row: contractor and date range. Nothing runs until Submit. -->
+    <form id="filterForm" class="card filter-card mb-4" novalidate>
+      <div class="card-body">
+        <a href="002MainMenu2.aspx" class="back-icon return-to-menu">Return to Menu</a>
+        <div class="row g-3 flex-xl-nowrap">
+          <div class="col-lg-3">
+            <label class="form-label filter-label" for="contractorSelect">Contractor</label>
+            <select id="contractorSelect" name="contractor" class="form-select form-select-sm">
+              <option value="" selected>Please Select...</option>
+              <option value="all">All Contractor Data</option>
+              <option value="contractor1">Contractor 1</option>
+            </select>
+          </div>
+          <div class="col-lg-auto">
+            <label class="form-label filter-label" for="startDate">Date From</label>
+            <input type="text" id="startDate" name="startDate" class="form-control form-control-sm datepicker"
+              placeholder="dd/mm/yyyy" autocomplete="off" aria-label="Start date">
+          </div>
+          <div class="col-lg-auto">
+            <div class="d-flex justify-content-between align-items-baseline gap-2 mb-2">
+              <label class="form-label filter-label mb-0" for="endDate">Date To</label>
+              <span class="filter-helper">(DEFAULT = TODAY)</span>
+            </div>
+            <input type="text" id="endDate" name="endDate" class="form-control form-control-sm datepicker"
+              placeholder="dd/mm/yyyy" autocomplete="off" aria-label="End date">
+          </div>
+          <div class="col-lg-2 d-flex align-items-end">
+            <button type="submit" id="submitButton" class="btn btn-sm btn-success search-icon w-100 text-nowrap">Query Data</button>
+          </div>
         </div>
+        <div id="filterError" class="text-danger small" role="alert" hidden></div>
       </div>
-    </div>
+    </form>
 
     <!-- Stat Tiles -->
     <div class="row g-3 mb-4">
@@ -115,8 +191,9 @@
           <div class="icon bg-primary text-white">
             <i class="bi bi-cash-stack"></i>
           </div>
-          <div class="stat-value">£16,316.37</div>
-          <div class="stat-label">Cost (May-25)</div>
+          <div class="stat-value" id="statCostValue">-</div>
+          <div class="stat-label" id="statCostLabel">Cost</div>
+          <div class="stat-date" id="statCostDate"></div>
         </div>
       </div>
       <div class="col-lg-4">
@@ -124,8 +201,9 @@
           <div class="icon bg-success text-white">
             <i class="bi bi-arrow-repeat"></i>
           </div>
-          <div class="stat-value">£20,783</div>
-          <div class="stat-label">Re-Charge (May-25)</div>
+          <div class="stat-value" id="statRechargeValue">-</div>
+          <div class="stat-label" id="statRechargeLabel">Re-Charge</div>
+          <div class="stat-date" id="statRechargeDate"></div>
         </div>
       </div>
       <div class="col-lg-4">
@@ -133,8 +211,9 @@
           <div class="icon bg-warning text-dark">
             <i class="bi bi-graph-up-arrow"></i>
           </div>
-          <div class="stat-value">£4,467</div>
-          <div class="stat-label">Difference (May-25)</div>
+          <div class="stat-value" id="statDifferenceValue">-</div>
+          <div class="stat-label" id="statDifferenceLabel">Difference</div>
+          <div class="stat-date" id="statDifferenceDate"></div>
         </div>
       </div>
     </div>
@@ -145,184 +224,750 @@
 
       <div class="col-md-12">
         <div class="card chart-card">
-          <div class="card-header text-center">Allocations & Returns (2025)</div>
+          <div class="card-header text-center" id="allocationsTitle">Allocations & Returns</div>
           <div class="card-body chart-body">
-            <div id="chart2"></div>
+            <div class="chart-wrap"><canvas id="allocationsChart" aria-label="Bar chart of allocations and returns by month"></canvas></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TODO: Clarification needed - Status Breakdown currently shows the previous calendar month only (independent of the selected date range). Confirm whether, with live data, it should be as-at period end, a period total, or current month. Status Breakdown uses the separate monthlyData status arrays; allocations figures have been matched to them. -->
+      <div class="col-md-6">
+        <div class="card chart-card">
+          <div class="card-header text-center" id="statusTitle">Status Breakdown</div>
+          <div class="card-body chart-body">
+            <div class="chart-wrap"><canvas id="statusChart" aria-label="Bar chart of status breakdown for the previous month"></canvas></div>
           </div>
         </div>
       </div>
 
       <div class="col-md-6">
         <div class="card chart-card">
-          <div class="card-header text-center">Status Breakdown (May-25)</div>
+          <div class="card-header text-center" id="quoteTitle">Quote Authorisation Overview</div>
           <div class="card-body chart-body">
-            <div id="chart5"></div>
+            <div class="chart-wrap"><canvas id="quoteChart" aria-label="Doughnut chart of quote authorisation"></canvas></div>
           </div>
         </div>
       </div>
-
-      <div class="col-md-6">
-        <div class="card chart-card">
-          <div class="card-header text-center">Quote Authorisation Overview (May-25)</div>
-          <div class="card-body chart-body">
-            <div id="authChart"></div>
-          </div>
-        </div>
-      </div>
-
-
 
     </div>
 
   </div>
 
   <script>
-    // Chart 2: Bar chart - FIXED height
-    new ApexCharts(document.querySelector("#chart2"), {
-      chart: {
-        type: 'bar',
-        height: '100%'
-      },
-      series: [
-        {
-          name: 'Allocated',
-          data: [12, 10, 8, 6, 14, 9]
-        },
-        {
-          name: 'Returned',
-          data: [5, 6, 3, 2, 4, 5]
-        },
-        {
-          name: 'Cancelled Without Charge',
-          data: [12, 10, 8, 6, 14, 9]
-        },
-        {
-          name: 'Cancelled With Charge',
-          data: [5, 6, 3, 2, 4, 1]
-        },
-        {
-          name: 'In Possession',
-          data: [5, 6, 3, 2, 4, 1]
-        }
-      ],
-      xaxis: {
-        categories: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-      },
-      legend: { position: 'top' },
-      plotOptions: {
-        bar: {
-          columnWidth: '50%',
-        }
-      },
-      dataLabels: {
-        enabled: false
+    'use strict';
+
+    const bodyFontFamily = getComputedStyle(document.body).fontFamily;
+
+    function showPlaceholder(canvas, message = 'No data available') {
+      const wrap = canvas.parentElement;
+      if (!wrap) return;
+
+      const existing = wrap.querySelector('.chart-placeholder');
+      if (existing) {
+        existing.textContent = message;
+        canvas.hidden = true;
+        return;
       }
-    }).render();
 
+      canvas.hidden = true;
+      const placeholder = document.createElement('div');
+      placeholder.className = 'chart-placeholder';
+      placeholder.setAttribute('role', 'status');
+      placeholder.textContent = message;
+      wrap.appendChild(placeholder);
+    }
 
-    new ApexCharts(document.querySelector("#chart5"), {
-      chart: {
-        type: 'bar',
-        height: '100%'
-      },
-      series: [{
-        name: 'Count',
-        data: [22, 0, 0, 2, 19]
-      }],
-      xaxis: {
-        categories: [
-          'Allocated',
-          'Returned',
-          'Cancelled Without Charge',
-          'Cancelled With Charge',
-          'In Possession'
-        ]
-      },
-      colors: ['#337ab7'],
-      plotOptions: {
-        bar: {
-          horizontal: true,
-          barHeight: '70%',
-          borderRadius: 1
+    function removePlaceholder(canvas) {
+      canvas.hidden = false;
+      canvas.parentElement?.querySelector('.chart-placeholder')?.remove();
+    }
+
+    function hasUsableData(data) {
+      return Array.isArray(data?.datasets) && data.datasets.some((dataset) =>
+        Array.isArray(dataset.data) && dataset.data.some((value) => Number.isFinite(value)));
+    }
+
+    const chartCanvasIds = {
+      allocations: 'allocationsChart',
+      status: 'statusChart',
+      quote: 'quoteChart'
+    };
+
+    function showAllPlaceholders(message = 'No data available') {
+      Object.values(chartCanvasIds).forEach((canvasId) => {
+        const canvas = document.getElementById(canvasId);
+        if (canvas) {
+          showPlaceholder(canvas, message);
+        } else {
+          console.warn(`Chart canvas not found: #${canvasId}`);
         }
+      });
+    }
+
+    // Sample monthly data (2026) for demonstration: each month holds an 'all' entry
+    // (pre-aggregated across contractors) plus the Contractor 1 entry. Contractor 1
+    // figures are anchored to the previous hard-coded values; Jul-Dec are placeholder
+    // figures.
+    // allocations order: Allocated, Returned, Cancelled Without Charge,
+    // Cancelled With Charge, In Possession.
+    const statusCategories = ['Allocated', 'Returned', 'Cancelled Without Charge', 'Cancelled With Charge', 'In Possession'];
+    const categoryColours = ['#337ab7', '#7C8DA6', '#C65D57', '#DFA845', '#5E8C7B'];
+    const groupedBar = { categoryPercentage: 0.6, barPercentage: 1.0 };
+    const barLayoutPadding = { left: 4, right: 8, top: 4, bottom: 4 };
+    const responsiveOptions = { responsive: true, maintainAspectRatio: false };
+
+    const monthlyData = {
+      '2026-01': {
+        all: { allocations: [724, 35, 85, 257, 344], status: [724, 35, 85, 257, 344], requested: 23, authorised: 9, cost: 18081, recharge: 21320, difference: 3239 },
+        contractor1: { allocations: [94, 5, 11, 33, 45], status: [94, 5, 11, 33, 45], requested: 3, authorised: 1, cost: 2351, recharge: 2772, difference: 421 }
       },
-      dataLabels: {
-        enabled: true
+      '2026-02': {
+        all: { allocations: [811, 31, 85, 288, 303], status: [811, 31, 85, 288, 303], requested: 26, authorised: 9, cost: 19301, recharge: 22490, difference: 3189 },
+        contractor1: { allocations: [114, 4, 12, 40, 42], status: [114, 4, 12, 40, 42], requested: 4, authorised: 1, cost: 2702, recharge: 3149, difference: 447 }
       },
-      tooltip: {
-        y: {
-          formatter: val => val.toString()
+      '2026-03': {
+        all: { allocations: [753, 41, 78, 267, 399], status: [753, 41, 78, 267, 399], requested: 22, authorised: 10, cost: 17871, recharge: 21130, difference: 3259 },
+        contractor1: { allocations: [113, 6, 12, 40, 60], status: [113, 6, 12, 40, 60], requested: 3, authorised: 2, cost: 2681, recharge: 3170, difference: 489 }
+      },
+      '2026-04': {
+        all: { allocations: [695, 38, 71, 247, 372], status: [695, 38, 71, 247, 372], requested: 21, authorised: 7, cost: 18306, recharge: 21520, difference: 3214 },
+        contractor1: { allocations: [111, 6, 11, 40, 60], status: [111, 6, 11, 40, 60], requested: 3, authorised: 1, cost: 2929, recharge: 3443, difference: 514 }
+      },
+      '2026-05': {
+        all: { allocations: [637, 35, 95, 226, 344], status: [637, 35, 95, 226, 344], requested: 28, authorised: 12, cost: 26158, recharge: 31988, difference: 5830 },
+        contractor1: { allocations: [108, 6, 16, 38, 58], status: [108, 6, 16, 38, 58], requested: 5, authorised: 2, cost: 4447, recharge: 5438, difference: 991 }
+      },
+      '2026-06': {
+        all: { allocations: [840, 32, 88, 298, 316], status: [840, 32, 88, 298, 316], requested: 25, authorised: 10, cost: 19871, recharge: 23600, difference: 3729 },
+        contractor1: { allocations: [109, 4, 11, 39, 41], status: [109, 4, 11, 39, 41], requested: 3, authorised: 1, cost: 2583, recharge: 3068, difference: 485 }
+      },
+      '2026-07': {
+        all: { allocations: [782, 29, 82, 278, 289], status: [782, 29, 82, 278, 289], requested: 23, authorised: 8, cost: 19091, recharge: 22400, difference: 3309 },
+        contractor1: { allocations: [109, 4, 11, 39, 40], status: [109, 4, 11, 39, 40], requested: 3, authorised: 1, cost: 2673, recharge: 3136, difference: 463 }
+      },
+      '2026-08': {
+        all: { allocations: [724, 39, 75, 257, 385], status: [724, 39, 75, 257, 385], requested: 26, authorised: 12, cost: 19536, recharge: 23020, difference: 3484 },
+        contractor1: { allocations: [109, 6, 11, 39, 58], status: [109, 6, 11, 39, 58], requested: 4, authorised: 2, cost: 2930, recharge: 3453, difference: 523 }
+      },
+      '2026-09': {
+        all: { allocations: [666, 36, 99, 236, 358], status: [666, 36, 99, 236, 358], requested: 30, authorised: 14, cost: 21961, recharge: 25950, difference: 3989 },
+        contractor1: { allocations: [107, 6, 16, 38, 57], status: [107, 6, 16, 38, 57], requested: 5, authorised: 2, cost: 3514, recharge: 4152, difference: 638 }
+      },
+      '2026-10': {
+        all: { allocations: [608, 34, 92, 216, 330], status: [608, 34, 92, 216, 330], requested: 28, authorised: 11, cost: 21002, recharge: 24790, difference: 3788 },
+        contractor1: { allocations: [103, 6, 16, 37, 56], status: [103, 6, 16, 37, 56], requested: 5, authorised: 2, cost: 3570, recharge: 4214, difference: 644 }
+      },
+      '2026-11': {
+        all: { allocations: [811, 31, 85, 288, 303], status: [811, 31, 85, 288, 303], requested: 32, authorised: 15, cost: 24221, recharge: 28820, difference: 4599 },
+        contractor1: { allocations: [105, 4, 11, 37, 39], status: [105, 4, 11, 37, 39], requested: 4, authorised: 2, cost: 3149, recharge: 3747, difference: 598 }
+      },
+      '2026-12': {
+        all: { allocations: [753, 41, 78, 267, 399], status: [753, 41, 78, 267, 399], requested: 25, authorised: 9, cost: 20030, recharge: 23710, difference: 3680 },
+        contractor1: { allocations: [105, 6, 11, 37, 56], status: [105, 6, 11, 37, 56], requested: 4, authorised: 1, cost: 2804, recharge: 3319, difference: 515 }
+      },
+    };
+
+    function toISODate(date) {
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${date.getFullYear()}-${month}-${day}`;
+    }
+
+    function getYearToDateRange() {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      return { start: new Date(today.getFullYear(), 0, 1), end: today };
+    }
+
+    function setDefaultDateValues() {
+      const { start, end } = getYearToDateRange();
+      const startInput = document.getElementById('startDate');
+      const endInput = document.getElementById('endDate');
+      if (startInput && !startInput.value) startInput.value = toISODate(start);
+      if (endInput && !endInput.value) endInput.value = toISODate(end);
+    }
+
+    function parseDateInputValue(value) {
+      if (!value) return null;
+
+      const trimmed = value.trim();
+      let year, month, day;
+      let match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (match) {
+        [, year, month, day] = match.map(Number);
+      } else {
+        match = trimmed.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);
+        if (!match) return null;
+        [, day, month, year] = match.map(Number);
+      }
+
+      const date = new Date(year, month - 1, day);
+      // Reject overflow dates such as 32/13/2026, which Date would silently roll over.
+      if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return null;
+      return date;
+    }
+
+    // Reads the displayed (alt) input when flatpickr has created one, otherwise the input value.
+    function getInputDate(input) {
+      if (!input) return null;
+
+      const displayedValue = input._flatpickr?.altInput?.value ?? input.value;
+      const parsed = parseDateInputValue(displayedValue);
+      if (parsed) return parsed;
+      if (displayedValue?.trim()) return null;
+
+      return parseDateInputValue(input.value);
+    }
+
+    // Rolling 12-month cap by calendar months: May 2025 to May 2026 is allowed (12 apart).
+    const MAX_RANGE_MONTHS = 12;
+
+    function monthsApart(start, end) {
+      return (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+    }
+
+    function getSelectedDateRange() {
+      const start = getInputDate(document.getElementById('startDate'));
+      const end = getInputDate(document.getElementById('endDate'));
+      if (!start || !end || end < start || monthsApart(start, end) > MAX_RANGE_MONTHS) return null;
+      return { start, end };
+    }
+
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+    function formatMonthLabel(date, includeYear) {
+      const label = monthNames[date.getMonth()];
+      return includeYear ? `${label} ${String(date.getFullYear()).slice(2)}` : label;
+    }
+
+    function formatPeriod(start, end) {
+      const dayMonth = (date) => `${date.getDate()} ${monthNames[date.getMonth()]}`;
+      const monthYear = (date) => `${monthNames[date.getMonth()]} ${date.getFullYear()}`;
+
+      if (start.getTime() === end.getTime()) return `${dayMonth(start)} ${start.getFullYear()}`;
+      if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
+        return `${start.getDate()} - ${end.getDate()} ${monthYear(start)}`;
+      }
+      if (start.getFullYear() === end.getFullYear()) {
+        return `${dayMonth(start)} - ${dayMonth(end)} ${end.getFullYear()}`;
+      }
+      return `${dayMonth(start)} ${start.getFullYear()} - ${dayMonth(end)} ${end.getFullYear()}`;
+    }
+
+    // Months overlapping the range count in full. Every month in the range appears on the
+    // allocations axis, zero-filled for any category or month with no data. Allocations,
+    // quotes and costs sum over the range. Status always shows the previous calendar
+    // month's status figures for the selected contractor
+    // (falling back to the latest available month), independent of the selected range.
+    // The selected key ('all' or an individual contractor) is read directly from each
+    // month's entry.
+    function aggregateData(selectedContractor, start, end) {
+      const aggregated = {
+        allocationsByMonth: [],
+        status: null,
+        statusDate: null,
+        requested: 0,
+        authorised: 0,
+        cost: 0,
+        recharge: 0,
+        difference: 0
+      };
+
+      const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+      const lastMonth = new Date(end.getFullYear(), end.getMonth(), 1);
+
+      while (cursor <= lastMonth) {
+        const key = `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, '0')}`;
+        const entry = monthlyData[key]?.[selectedContractor];
+
+        aggregated.allocationsByMonth.push({
+          date: new Date(cursor),
+          allocations: statusCategories.map((_, index) => entry?.allocations?.[index] ?? 0),
+          hasData: Boolean(entry)
+        });
+
+        if (entry) {
+          aggregated.requested += entry.requested || 0;
+          aggregated.authorised += entry.authorised || 0;
+          aggregated.cost += entry.cost || 0;
+          aggregated.recharge += entry.recharge || 0;
+          aggregated.difference += entry.difference || 0;
+        }
+
+        cursor.setMonth(cursor.getMonth() + 1);
+      }
+
+      // Previous calendar month, so the snapshot only ever uses a complete month of data.
+      const now = new Date();
+      const previousMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      const previousMonthKey = `${previousMonth.getFullYear()}-${String(previousMonth.getMonth() + 1).padStart(2, '0')}`;
+      let statusEntry = monthlyData[previousMonthKey]?.[selectedContractor];
+      let statusDate = previousMonth;
+
+      if (!statusEntry) {
+        const latestKey = Object.keys(monthlyData).sort().reverse()
+          .find((key) => key <= previousMonthKey && monthlyData[key]?.[selectedContractor])
+          ?? Object.keys(monthlyData).sort().reverse()
+            .find((key) => monthlyData[key]?.[selectedContractor]);
+        if (latestKey) {
+          const [year, month] = latestKey.split('-').map(Number);
+          statusEntry = monthlyData[latestKey][selectedContractor];
+          statusDate = new Date(year, month - 1, 1);
         }
       }
-    }).render();
 
-    const requested = 16;
-    const authorised = 7;
-    const notAuthorised = requested - authorised;
-    const authPercent = ((authorised / requested) * 100).toFixed(1);
+      if (statusEntry) {
+        aggregated.status = [...statusEntry.status];
+        aggregated.statusDate = statusDate;
+      }
 
-    new ApexCharts(document.querySelector("#authChart"), {
-      chart: {
-        type: 'donut',
-        height: '100%'
-      },
-      series: [authorised, notAuthorised],
-      labels: ['Authorised', 'Not Authorised'],
-      colors: ['#3A8DDE', 'gray'],
-      plotOptions: {
-        pie: {
-          donut: {
-            size: '75%',
-            labels: {
-              show: true,
-              name: {
-                show: true,
-                fontSize: '12px',
-                color: '#0E2E47'
-              },
-              value: {
-                show: true,
-                fontSize: '12px',
-                color: '#0E2E47',
-                formatter: function (val, opts) {
-                  // Show only the number inside slices (no %)
-                  return opts.w.globals.series[opts.seriesIndex];
-                }
-              },
-              total: {
-                show: true,
-                label: 'Authorised',
-                fontSize: '16px',
-                fontWeight: 600,
-                color: '#0E2E47',
-                formatter: function () {
-                  return `${authorised} (${authPercent}%)`;
+      return aggregated;
+    }
+
+    const chartInstances = {};
+
+    function buildAllocationsConfig(aggregated, includeYear) {
+      return {
+        type: 'bar',
+        data: {
+          labels: aggregated.allocationsByMonth.map((month) => formatMonthLabel(month.date, includeYear)),
+          datasets: statusCategories.map((label, index) => ({
+            label,
+            data: aggregated.allocationsByMonth.map((month) => month.allocations[index] ?? 0),
+            backgroundColor: categoryColours[index],
+            ...groupedBar
+          }))
+        },
+        options: {
+          ...responsiveOptions,
+          layout: { padding: barLayoutPadding },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: { boxWidth: 12, boxHeight: 12, padding: 16 }
+            },
+            tooltip: {
+              callbacks: {
+                label: (context) => {
+                  const value = context.parsed?.y;
+                  return value == null ? context.dataset.label : `${context.dataset.label}: ${value}`;
                 }
               }
             }
+          },
+          scales: {
+            x: {
+              ticks: { autoSkip: false },
+              grid: { display: false }
+            },
+            y: {
+              beginAtZero: true,
+              ticks: { precision: 0 },
+              grid: { color: 'rgba(0, 0, 0, 0.08)' }
+            }
           }
         }
-      },
-      dataLabels: {
-        enabled: true,
-        formatter: function (val, opts) {
-          // Show only the number on slices
-          return opts.w.globals.series[opts.seriesIndex];
-        },
-        style: {
-          fontSize: '13px',
-          colors: ['white']
-        },
-        dropShadow: {
-          enabled: false
-        }
-      },
-      legend: {
-        position: 'bottom'
-      }
-    }).render();
+      };
+    }
 
+    function buildStatusConfig(status) {
+      return {
+        type: 'bar',
+        data: {
+          labels: statusCategories,
+          datasets: [{
+            label: 'Count',
+            data: status ?? [],
+            backgroundColor: categoryColours,
+            categoryPercentage: 0.7,
+            borderRadius: 1
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          ...responsiveOptions,
+          layout: { padding: barLayoutPadding },
+          plugins: {
+            legend: { display: false },
+            valueLabels: { display: true },
+            tooltip: {
+              callbacks: {
+                label: (context) => (context.parsed?.x == null ? '' : String(context.parsed.x))
+              }
+            }
+          },
+          scales: {
+            x: {
+              beginAtZero: true,
+              ticks: { precision: 0, autoSkip: false },
+              grid: { display: false }
+            },
+            y: {
+              ticks: { autoSkip: false, maxRotation: 0, minRotation: 0 },
+              grid: { color: 'rgba(0, 0, 0, 0.08)' }
+            }
+          }
+        }
+      };
+    }
+
+    function buildQuoteConfig(aggregated) {
+      const notAuthorised = aggregated.requested - aggregated.authorised;
+      const authPercent = aggregated.requested > 0
+        ? ((aggregated.authorised / aggregated.requested) * 100).toFixed(1)
+        : '0.0';
+
+      return {
+        type: 'doughnut',
+        data: {
+          labels: ['Authorised', 'Not Authorised'],
+          datasets: [{
+            data: [aggregated.authorised, notAuthorised],
+            backgroundColor: ['#337ab7', 'gray']
+          }]
+        },
+        options: {
+          ...responsiveOptions,
+          cutout: '75%',
+          layout: { padding: { top: 28, bottom: 28, left: 24, right: 24 } },
+          plugins: {
+            legend: {
+              position: 'right',
+              align: 'center',
+              labels: { usePointStyle: true, pointStyle: 'circle', boxWidth: 10, boxHeight: 10, padding: 16 }
+            },
+            valueLabels: { display: true },
+            centreText: {
+              display: true,
+              title: 'Authorised',
+              value: `${aggregated.authorised} (${authPercent}%)`
+            }
+          }
+        }
+      };
+    }
+
+    function updateChart(key, canvasId, config, isDataUsable = hasUsableData, placeholderMessage = 'No data available') {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) {
+        console.warn(`Chart canvas not found: #${canvasId}`);
+        return;
+      }
+
+      if (!isDataUsable(config.data)) {
+        if (chartInstances[key]) {
+          chartInstances[key].destroy();
+          delete chartInstances[key];
+        }
+        showPlaceholder(canvas, placeholderMessage);
+        return;
+      }
+
+      removePlaceholder(canvas);
+
+      if (chartInstances[key]) {
+        chartInstances[key].data = config.data;
+        if (config.options?.plugins?.centreText) {
+          chartInstances[key].options.plugins.centreText = config.options.plugins.centreText;
+        }
+        chartInstances[key].update();
+        return;
+      }
+
+      try {
+        chartInstances[key] = new Chart(canvas, config);
+      } catch (error) {
+        console.error(`Failed to create chart #${canvasId}:`, error);
+        showPlaceholder(canvas, placeholderMessage);
+      }
+    }
+
+    function updateStatTiles(aggregated, periodLabel) {
+      const setText = (id, text) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = text;
+      };
+      const formatPounds = (value, decimals) =>
+        `£${value.toLocaleString('en-GB', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+
+      const hasData = Boolean(aggregated) && aggregated.allocationsByMonth.some((month) => month.hasData);
+
+      setText('statCostValue', hasData ? formatPounds(aggregated.cost, 0) : '-');
+      setText('statRechargeValue', hasData ? formatPounds(aggregated.recharge, 0) : '-');
+      setText('statDifferenceValue', hasData ? formatPounds(aggregated.difference, 0) : '-');
+      setText('statCostDate', periodLabel);
+      setText('statRechargeDate', periodLabel);
+      setText('statDifferenceDate', periodLabel);
+    }
+
+    // Client-side validation of the filter inputs.
+    // Returns the validated filters, or null (with inline errors shown) if anything is wrong.
+    // Future end dates are deliberately allowed: they simply return no data for those months.
+    function validateFilters() {
+      const contractorSelect = document.getElementById('contractorSelect');
+      const startInput = document.getElementById('startDate');
+      const endInput = document.getElementById('endDate');
+      const errorElement = document.getElementById('filterError');
+
+      const setInvalid = (element, invalid) => {
+        element?.classList.toggle('is-invalid', invalid);
+        element?._flatpickr?.altInput?.classList.toggle('is-invalid', invalid);
+      };
+      [contractorSelect, startInput, endInput].forEach((element) => setInvalid(element, false));
+
+      const errors = [];
+
+      const contractor = contractorSelect?.value ?? '';
+      if (!contractor) {
+        errors.push('Please select a contractor.');
+        setInvalid(contractorSelect, true);
+      }
+
+      const startDisplayed = startInput?._flatpickr?.altInput?.value ?? startInput?.value ?? '';
+      const endDisplayed = endInput?._flatpickr?.altInput?.value ?? endInput?.value ?? '';
+      const start = getInputDate(startInput);
+      const end = getInputDate(endInput);
+
+      if (!startDisplayed.trim() && !start) {
+        errors.push('Please enter a start date.');
+        setInvalid(startInput, true);
+      } else if (!start) {
+        errors.push('Please enter a valid start date.');
+        setInvalid(startInput, true);
+      }
+
+      if (!endDisplayed.trim() && !end) {
+        errors.push('Please enter an end date.');
+        setInvalid(endInput, true);
+      } else if (!end) {
+        errors.push('Please enter a valid end date.');
+        setInvalid(endInput, true);
+      }
+
+      if (start && end && end < start) {
+        errors.push('End date must be on or after the start date.');
+        setInvalid(endInput, true);
+      } else if (start && end && monthsApart(start, end) > MAX_RANGE_MONTHS) {
+        errors.push(`Please choose a date range of ${MAX_RANGE_MONTHS} months or less.`);
+        setInvalid(endInput, true);
+      }
+
+      if (errorElement) {
+        errorElement.textContent = errors.join(' ');
+        errorElement.hidden = errors.length === 0;
+      }
+
+      if (errors.length > 0) {
+        const firstInvalid = [contractorSelect, startInput, endInput]
+          .find((element) => element?.classList.contains('is-invalid'));
+        (firstInvalid?._flatpickr?.altInput ?? firstInvalid)?.focus();
+        return null;
+      }
+
+      return { contractor, start, end };
+    }
+
+    function refreshCharts() {
+      if (typeof Chart === 'undefined') {
+        showAllPlaceholders();
+        return;
+      }
+
+      const setHeader = (id, text) => {
+        const element = document.getElementById(id);
+        if (element) element.textContent = text;
+      };
+
+      const contractorSelect = document.getElementById('contractorSelect');
+      const contractorKey = contractorSelect?.value ?? '';
+      const range = getSelectedDateRange();
+
+      if (!range || !contractorKey) {
+        const emptyConfig = { data: { datasets: [] } };
+        const placeholderMessage = contractorKey ? 'No data available' : 'Select Contractor → Click Query Data';
+        updateChart('allocations', chartCanvasIds.allocations, emptyConfig, undefined, placeholderMessage);
+        updateChart('status', chartCanvasIds.status, emptyConfig, undefined, placeholderMessage);
+        updateChart('quote', chartCanvasIds.quote, emptyConfig, undefined, placeholderMessage);
+        updateStatTiles(null, '');
+        return;
+      }
+
+      const aggregated = aggregateData(contractorKey, range.start, range.end);
+      const periodLabel = formatPeriod(range.start, range.end);
+      const includeYear = range.start.getFullYear() !== range.end.getFullYear();
+
+      setHeader('allocationsTitle', `Allocations & Returns (${periodLabel})`);
+      setHeader('statusTitle', aggregated.statusDate
+        ? `Status Breakdown (Previous Month - ${monthNames[aggregated.statusDate.getMonth()]} ${aggregated.statusDate.getFullYear()})`
+        : 'Status Breakdown');
+      setHeader('quoteTitle', `Quote Authorisation Overview (${periodLabel})`);
+
+      updateChart('allocations', chartCanvasIds.allocations, buildAllocationsConfig(aggregated, includeYear),
+        () => aggregated.allocationsByMonth.some((month) => month.hasData));
+      updateChart('status', chartCanvasIds.status, buildStatusConfig(aggregated.status));
+      updateChart('quote', chartCanvasIds.quote, buildQuoteConfig(aggregated),
+        (data) => hasUsableData(data) && data.datasets[0].data.some((value) => Number.isFinite(value) && value > 0));
+
+      updateStatTiles(aggregated, periodLabel);
+    }
+
+    function setupDatePickers() {
+      const startInput = document.getElementById('startDate');
+      const endInput = document.getElementById('endDate');
+      if (!startInput || !endInput) return;
+
+      if (typeof flatpickr === 'undefined') {
+        console.warn('Flatpickr failed to load; date fields remain editable text.');
+        return;
+      }
+
+      const { start, end } = getYearToDateRange();
+
+      let startPicker;
+      let endPicker;
+
+      try {
+        // Replace the instances auto-created by flatpickr.js so the onChange hooks
+        // below are bound at creation (hooks added afterwards do not fire on setDate).
+        startInput._flatpickr?.destroy();
+        endInput._flatpickr?.destroy();
+
+        startPicker = flatpickr(startInput, {
+          dateFormat: 'Y-m-d',
+          altFormat: 'd/m/Y',
+          altInput: true,
+          defaultDate: start,
+          onChange: [(selectedDates) => {
+            if (selectedDates[0]) endPicker?.set('minDate', selectedDates[0]);
+          }]
+        });
+        endPicker = flatpickr(endInput, {
+          dateFormat: 'Y-m-d',
+          altFormat: 'd/m/Y',
+          altInput: true,
+          defaultDate: end,
+          onChange: [(selectedDates) => {
+            if (selectedDates[0]) startPicker?.set('maxDate', selectedDates[0]);
+          }]
+        });
+
+        endPicker.set('minDate', start);
+        startPicker.set('maxDate', end);
+      } catch (error) {
+        console.error('Error configuring flatpickr:', error);
+        return;
+      }
+
+    }
+
+    document.addEventListener('DOMContentLoaded', setupDatePickers);
+
+    // Value labels for horizontal bars and doughnut slices (Chart.js has no built-in data labels).
+    const valueLabelsPlugin = {
+      id: 'valueLabels',
+      afterDatasetsDraw(chart) {
+        const options = chart.config.options.plugins.valueLabels;
+        if (!options?.display) return;
+
+        const { ctx } = chart;
+        ctx.save();
+
+        if (chart.config.type === 'doughnut') {
+          const dataset = chart.data.datasets?.[0];
+          const arcs = chart.getDatasetMeta(0)?.data;
+          if (dataset && arcs) {
+            ctx.font = `600 13px ${bodyFontFamily}`;
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            arcs.forEach((arc, index) => {
+              const value = dataset.data[index];
+              if (!Number.isFinite(value)) return;
+
+              const angle = (arc.startAngle + arc.endAngle) / 2;
+              const radius = (arc.innerRadius + arc.outerRadius) / 2;
+              const x = arc.x + Math.cos(angle) * radius;
+              const y = arc.y + Math.sin(angle) * radius;
+              ctx.fillText(String(value), x, y);
+            });
+          }
+        } else if (chart.config.type === 'bar' && chart.config.options.indexAxis === 'y') {
+          // Horizontal bar: Apex-style figure centred inside each bar.
+          // Clip to the plot area so figures for zero-length bars cannot paint over the y-axis labels.
+          const xScale = chart.scales?.x;
+          const bars = chart.getDatasetMeta(0)?.data;
+          const dataset = chart.data.datasets?.[0];
+          if (xScale && bars && dataset) {
+            const { chartArea } = chart;
+            ctx.beginPath();
+            ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+            ctx.clip();
+            ctx.font = `600 12px ${bodyFontFamily}`;
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            bars.forEach((bar, index) => {
+              const value = dataset.data[index];
+              if (!Number.isFinite(value)) return;
+
+              const barStartX = xScale.getPixelForValue(0);
+              const barEndX = xScale.getPixelForValue(value);
+              ctx.fillText(String(value), (barStartX + barEndX) / 2, bar.y);
+            });
+          }
+        }
+
+        ctx.restore();
+      }
+    };
+
+    // Centre text for the doughnut (e.g. "Authorised" / "7 (43.8%)").
+    const centreTextPlugin = {
+      id: 'centreText',
+      afterDraw(chart) {
+        const options = chart.config.options.plugins.centreText;
+        if (!options?.display || !options.title || !options.value) return;
+
+        const arc = chart.getDatasetMeta(0)?.data?.[0];
+        if (!arc) return;
+
+        const { ctx } = chart;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#0E2E47';
+        ctx.font = `600 16px ${bodyFontFamily}`;
+        ctx.fillText(options.title, arc.x, arc.y - 10);
+        ctx.font = `12px ${bodyFontFamily}`;
+        ctx.fillText(options.value, arc.x, arc.y + 12);
+        ctx.restore();
+      }
+    };
+
+    // Demo only: validate, then refresh the charts in-page.
+    document.getElementById('filterForm')?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      if (validateFilters()) refreshCharts();
+    });
+
+    if (typeof Chart === 'undefined') {
+      console.error('Chart.js failed to load. Showing placeholders instead of charts.');
+      setDefaultDateValues();
+      showAllPlaceholders();
+    } else {
+      initCharts();
+    }
+
+    function initCharts() {
+      Chart.defaults.font.family = bodyFontFamily;
+      Chart.register(valueLabelsPlugin, centreTextPlugin);
+
+      setDefaultDateValues();
+
+      // No auto-refresh on change: charts and tiles update only when the form is submitted.
+      refreshCharts();
+    }
   </script>
 
 </body>
